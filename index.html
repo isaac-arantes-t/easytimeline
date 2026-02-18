@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Timeline</title>
+    <link rel="stylesheet" href="style/style.css">
+</head>
+<body>
+
+<header>
+    <h1>Easy Timeline</h1>
+    <p>Arraste os pontos para reordenar a história.</p>
+</header>
+
+<div class="timeline-container">
+    <div class="timeline-line" id="timelineLine">
+        </div>
+</div>
+
+<div class="controls">
+    <button onclick="openModal()">+ Adicionar</button>
+    <button onclick="sortEvents()">Ordenar</button>
+    <button onclick="clearTimeline()" style="border-color: #ff4d4d; color: #ff4d4d;">Limpar</button>
+    <button onclick="toggleTheme()">Tema</button>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+<div class="modal" id="eventModal" style="width: 800px; padding: 0; display: none;">
+    <div style="display: flex; height: 500px;">
+        <div style="flex: 2; padding: 20px; border-right: 1px solid var(--accent-color); display: flex; flex-direction: column; gap: 10px;">
+            <input type="text" id="inputTitle" placeholder="Título do Evento" style="font-size: 1.5rem; font-weight: bold; border: none; background: transparent; padding: 5px;">
+            <input type="text" id="inputDate" placeholder="Data / Tempo" style="font-size: 0.9rem; opacity: 0.7; border: none; background: transparent;">
+            
+            <textarea id="inputDesc" placeholder="Descreva o que acontece neste ponto da história..." style="flex: 1; background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px; resize: none;"></textarea>
+            
+            <div class="media-section">
+                <h4>Imagens</h4>
+                <div id="eventMediaContainer" style="display: flex; gap: 10px; overflow-x: auto; padding: 10px 0;">
+                    <label class="add-media-btn">
+                        +
+                        <input type="file" id="eventFile" accept="image/*" style="display: none;" multiple>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="flex: 1; padding: 20px; display: flex; flex-direction: column;">
+            <h4>Personagens relacionados</h4>
+            <div id="relatedCharsContainer" style="flex: 1; overflow-y: auto; margin: 15px 0;">
+                </div>
+            <button onclick="toggleCharSelector()" style="font-size: 0.8rem; margin-bottom: 20px;">+ Adicionar Envolvido</button>
+            
+            <div id="charSelector" style="display: none; background: var(--bg-color); border: 1px solid var(--accent-color); position: absolute; right: 20px; bottom: 80px; width: 200px; max-height: 200px; overflow-y: auto; z-index: 110;">
+                </div>
+
+            <div style="display: flex; gap: 10px; margin-top: auto;">
+                <button onclick="saveEvent()" title="Salvar" style="flex: 1; padding: 10px;"><span style="font-size: 1.2rem;">💾</span></button>
+                <button id="btnDelete" onclick="deleteEvent()" title="Excluir" style="flex: 1; border-color: #ff4d4d; color: #ff4d4d;"><span style="font-size: 1.2rem;">🗑️</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<button class="char-fab" onclick="openCharList()"> <span>☰</span> Personagens </button>
+
+<div class="modal" id="charListModal" style="width: 400px; max-height: 80vh; overflow-y: auto;">
+    <h3>Meus Personagens</h3>
+    <div id="charListContainer" style="margin: 20px 0;">
+        </div>
+    <button onclick="openAddCharModal()" style="width: 100%;">+ Novo Personagem</button>
+    <button onclick="closeCharListModal()" style="width: 100%; margin-top: 10px; border: none;">Fechar</button>
+</div>
+
+<div class="modal" id="addCharModal" style="width: 350px; z-index: 101;">
+    <h3 id="charModalTitle">Novo Personagem</h3>
+    <label for="charFile" style="cursor: pointer; display: block; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; text-align: center; margin-bottom: 15px; font-size: 0.8rem;">
+        📸 Selecionar Foto do Computador
+        <input type="file" id="charFile" accept="image/*" style="display: none;">
+    </label>
+    <div id="imagePreviewContainer" style="text-align: center; margin-bottom: 10px; display: none;">
+        <img id="imagePreview" class="char-thumb" style="width: 60px; height: 60px;">
+    </div>
+    <input type="text" id="charName" placeholder="Nome">
+    <input type="text" id="charAge" placeholder="Idade">
+    <input type="text" id="charOrigin" placeholder="Naturalidade">
+    <input type="text" id="charSkills" placeholder="Habilidades">
+    <textarea id="charDesc" placeholder="Descrição" style="width: 100%; background: rgba(255,255,255,0.05); color: white; border: 1px solid var(--text-secondary); border-radius: 6px; padding: 10px; margin-bottom: 10px;"></textarea>
+    
+    <div style="display: flex; gap: 10px;">
+        <button onclick="saveCharacter()" style="flex: 2;">Salvar</button>
+        <button id="btnDeleteChar" onclick="deleteCharacter()" style="flex: 1; border-color: #ff4d4d; color: #ff4d4d; display: none;">Excluir</button>
+    </div>
+    <button onclick="closeAddCharModal()" style="width: 100%; margin-top: 10px; border: none;">Cancelar</button>
+</div>
+
+<script src="script/script.js"></script>
+</body>
+</html>

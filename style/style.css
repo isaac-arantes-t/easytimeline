@@ -1,0 +1,247 @@
+:root {
+    --bg-color: #0a192f;
+    --bg-gradient: radial-gradient(circle, #112240 0%, #0a192f 100%);
+    --accent-color: #ffffff;
+    --text-secondary: #ccd6f6;
+    --line-height: 4px;
+    --node-size: 18px;
+}
+
+[data-theme="light"] {
+    --bg-color: #f0f2f5;
+    --bg-gradient: radial-gradient(circle, #ffffff 0%, #e1e4e8 100%);
+    --accent-color: #1a1a1a;
+    --text-secondary: #4a4a4a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+/* Desabilita a seleção na estrutura principal e controles */
+body, 
+header, 
+.timeline-container, 
+.controls, 
+.char-fab {
+    -webkit-user-select: none; /* Safari */
+    -ms-user-select: none;     /* IE 10 e Edge */
+    user-select: none;         /* Padrão (Chrome, Firefox, Opera) */
+}
+
+/* Reabilita a seleção especificamente para os modais */
+.modal, 
+.modal input, 
+.modal textarea {
+    -webkit-user-select: text;
+    -ms-user-select: text;
+    user-select: text;
+}
+
+/* Garante que o cursor de texto apareça apenas onde a seleção é permitida */
+.modal input, 
+.modal textarea {
+    cursor: text;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--bg-gradient);
+    color: var(--accent-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.3s ease;
+    overflow-x: hidden;
+}
+
+header { padding: 2rem; text-align: center; }
+
+.timeline-container {
+    width: 95%;
+    margin: 100px 0;
+    padding: 80px 20px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+}
+
+/* ... manter o restante igual ... */
+
+.timeline-line {
+    height: var(--line-height);
+    background: var(--accent-color);
+    position: relative; /* Importante para o posicionamento absoluto dos filhos */
+    transition: width 0.3s ease;
+    min-width: 900px;
+    /* Removido o Flexbox para permitir posicionamento livre */
+}
+
+.event-node {
+    width: var(--node-size);
+    height: var(--node-size);
+    background: var(--accent-color);
+    border-radius: 50%;
+    position: absolute; /* Agora o ponto flutua na linha */
+    top: 50%;
+    transform: translate(-50%, -50%); /* Centraliza o ponto exatamente na linha */
+    cursor: grab;
+    z-index: 10;
+    transition: transform 0.2s, box-shadow 0.2s; /* Removido left da transição para não dar lag no drag */
+}
+
+/* Feedback visual */
+.event-node.active-drag {
+    cursor: grabbing;
+    transform: translate(-50%, -50%) scale(1.3);
+}
+
+.event-node:active { cursor: grabbing; }
+
+/* Feedback visual durante o arrasto */
+.event-node.dragging {
+    opacity: 0.5;
+    transform: scale(1.2);
+}
+
+.event-info {
+    position: absolute;
+    width: 140px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none; /* Evita que o texto atrapalhe o drag */
+}
+
+.event-title { bottom: 35px; font-weight: bold; font-size: 0.9rem; }
+.event-date { top: 35px; font-size: 0.8rem; color: var(--text-secondary); }
+
+/* Controles */
+.controls {
+    position: fixed;
+    bottom: 20px;
+    display: flex;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 15px 25px;
+    border-radius: 50px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+button {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: 1px solid var(--accent-color);
+    background: transparent;
+    color: var(--accent-color);
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover { background: var(--accent-color); color: var(--bg-color); }
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg-color);
+    padding: 25px;
+    border: 1px solid var(--accent-color);
+    z-index: 100;
+    border-radius: 12px;
+    width: 320px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.modal input {
+    width: 100%; margin: 12px 0; padding: 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--text-secondary);
+    color: var(--accent-color);
+    border-radius: 4px;
+}
+
+.overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 99;
+}
+
+/* Botão Flutuante Inferior Direito */
+.char-fab {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--bg-color);
+    border: 2px solid var(--accent-color);
+    color: var(--accent-color);
+    padding: 12px 20px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.char-fab:hover {
+    background: var(--accent-color);
+    color: var(--bg-color);
+}
+
+/* Itens da Lista de Personagens */
+.char-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    transition: 0.2s;
+}
+
+.char-item:hover {
+    background: rgba(255,255,255,0.05);
+}
+
+.char-thumb {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--accent-color);
+    background: #112240; /* Placeholder caso a URL falhe */
+}
+
+.char-info-name {
+    font-weight: bold;
+    font-size: 1rem;
+}
+
+.media-section h4, .modal h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+
+.add-media-btn {
+    width: 60px; height: 60px; border: 2px dashed var(--accent-color);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; cursor: pointer; font-size: 1.5rem; flex-shrink: 0;
+}
+
+.event-media-img {
+    width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 1px solid var(--accent-color);
+}
+
+.char-related-item {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    background: rgba(255,255,255,0.05); padding: 5px; border-radius: 50px;
+}
+
+.char-selector-item {
+    padding: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.char-selector-item:hover { background: rgba(255,255,255,0.1); }
