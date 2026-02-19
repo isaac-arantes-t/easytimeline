@@ -55,24 +55,80 @@ body {
 
 header { padding: 2rem; text-align: center; }
 
+/* Container que ocupa a tela toda, mas fica atrás dos botões */
 .timeline-container {
-    width: 95%;
-    margin: 100px 0;
-    padding: 80px 20px;
-    overflow-x: auto;
-    display: flex;
-    justify-content: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden; /* O scroll será via Drag do mouse */
+    cursor: grab;
+    z-index: 1; /* Atrás de headers e botões */
 }
 
-/* ... manter o restante igual ... */
+.timeline-container:active {
+    cursor: grabbing;
+}
 
+/* A linha em si, que sofrerá as transformações */
 .timeline-line {
     height: var(--line-height);
     background: var(--accent-color);
-    position: relative; /* Importante para o posicionamento absoluto dos filhos */
-    transition: width 0.3s ease;
-    min-width: 900px;
-    /* Removido o Flexbox para permitir posicionamento livre */
+    position: absolute;
+    top: 50%;
+    left: 0;
+    min-width: 95vw; /* Linha bem longa para exploração */
+    transition: none;
+    transform-origin: center center; /* Zoom a partir do início da linha */
+    will-change: width, left; /* Otimização de performance */
+}
+
+/* Alças de redimensionamento nas extremidades */
+.line-handle {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px; /* Área de clique um pouco maior que o risco visual */
+    height: 30px;
+    cursor: col-resize;
+    z-index: 15;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* O risco vertical sutil */
+.line-handle::after {
+    content: '';
+    width: 2px;
+    height: 100%;
+    background: var(--accent-color);
+    opacity: 0.4;
+    transition: opacity 0.2s, height 0.2s;
+}
+
+.line-handle:hover::after {
+    opacity: 1;
+    height: 120%; /* Aumenta levemente no hover para feedback */
+}
+
+.handle-left { left: 0; transform: translate(-50%, -50%); }
+.handle-right { right: 0; transform: translate(50%, -50%); }
+
+/* Fixando o Header para não sumir no scroll */
+header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 10;
+    pointer-events: none; /* Deixa clicar na timeline por trás dele */
+}
+header h1, header p { pointer-events: auto; } /* Reativa para os textos se quiser */
+
+/* Ajuste nos botões para ficarem sempre visíveis */
+.controls, .char-fab {
+    z-index: 20;
 }
 
 .event-node {
@@ -86,6 +142,10 @@ header { padding: 2rem; text-align: center; }
     cursor: grab;
     z-index: 10;
     transition: transform 0.2s, box-shadow 0.2s; /* Removido left da transição para não dar lag no drag */
+}
+
+.event-node:hover:not(.active-drag) {
+    box-shadow: 0 0 15px var(--accent-color), 0 0 30px var(--accent-color);
 }
 
 /* Feedback visual */
@@ -125,6 +185,7 @@ header { padding: 2rem; text-align: center; }
     border-radius: 50px;
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
 }
 
 button {

@@ -14,8 +14,26 @@ let currentEventMedia = [];
 let currentEventChars = [];
 
 // --- RENDERIZAÇÃO DA TIMELINE ---
+// No início do seu JS, adicione uma variável para a largura da linha se quiser persistir
+let lineWidth = JSON.parse(localStorage.getItem('timelineWidth')) || 95;
+
 function render() {
     line.innerHTML = '';
+    line.style.minWidth = `${lineWidth}vw`;
+
+    // Criar Alças
+    const leftHandle = document.createElement('div');
+    leftHandle.className = 'line-handle handle-left';
+    const rightHandle = document.createElement('div');
+    rightHandle.className = 'line-handle handle-right';
+
+    line.appendChild(leftHandle);
+    line.appendChild(rightHandle);
+
+    // Inicializa lógica para ambas
+    initResize(leftHandle, 'left');
+    initResize(rightHandle, 'right');
+
     events.forEach(ev => {
         const node = document.createElement('div');
         node.className = 'event-node';
@@ -31,6 +49,163 @@ function render() {
         });
         initDrag(node, ev);
         line.appendChild(node);
+    });
+}
+
+function initResize(handle, side) {
+    let isResizing = false;
+
+    handle.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        isResizing = true;
+        document.body.style.cursor = 'col-resize';
+        line.style.transition = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isResizing) return;
+
+        const rect = line.getBoundingClientRect();
+        const mouseX = e.clientX;
+        
+        // Encontrar os limites baseados nos eventos existentes
+        // Se não houver eventos, o limite é o lado oposto (0 ou 100)
+        const eventXValues = events.map(ev => ev.x);
+        const minEventX = eventXValues.length > 0 ? Math.min(...eventXValues) : 100;
+        const maxEventX = eventXValues.length > 0 ? Math.max(...eventXValues) : 0;
+
+        if (side === 'right') {
+            // Lógica da Direita
+            const newWidthPx = (mouseX - rect.left) / zoom;
+            const newWidthVw = (newWidthPx / window.innerWidth) * 100;
+            
+            // O limite é: a nova largura não pode ser tão pequena que o 
+            // último evento (maxEventX) fique fora dos 100% da linha
+            // Portanto, a largura mínima é onde o evento mais à direita encosta na ponta
+            if (newWidthVw > 5) { // Segurança mínima
+                lineWidth = newWidthVw;
+                line.style.minWidth = `${lineWidth}vw`;
+            }
+        } else {
+            // Lógica da Esquerda
+            const deltaPx = (mouseX - rect.left) / zoom;
+            const deltaVw = (deltaPx / window.innerWidth) * 100;
+
+            // TRAVA: Se o encolhimento da esquerda (deltaVw) for maior que a 
+            // distância até o primeiro evento (minEventX), interrompe.
+            // minEventX é a porcentagem atual. Se deltaVw chegar nela, a alça bate no ponto.
+            if (deltaVw >= minEventX && deltaPx > 0) return;
+
+            lineWidth -= deltaVw;
+            panX += deltaPx * zoom; 
+            
+            // Reajusta a porcentagem de todos os eventos
+            const ratio = (lineWidth + deltaVw) / lineWidth;
+            events.forEach(ev => {
+                ev.x = (ev.x - (deltaVw / (lineWidth + deltaVw) * 100)) * ratio;
+            });
+        }
+
+        updateTransform();
+        
+        // Atualiza visualmente os nós
+        const nodes = line.querySelectorAll('.event-node');
+        nodes.forEach(node => {
+            const ev = events.find(event => event.id === node.dataset.id);
+            node.style.left = `${ev.x}%`;
+        });
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (isResizing) {
+            isResizing = false;
+            document.body.style.cursor = 'default';
+            saveToStorage();
+            localStorage.setItem('timelineWidth', JSON.stringify(lineWidth));
+        }
+    });
+}
+
+// Variáveis de Transformação
+let zoom = 1;
+let panX = 50; // Começa um pouco deslocado da borda
+const container = document.querySelector('.timeline-container');
+
+// Aplica as transformações na linha
+function updateTransform() {
+    line.style.transform = `translate(${panX}px, -50%) scale(${zoom})`;
+}
+
+// --- LÓGICA DE ZOOM ---
+container.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomSpeed = 0.1;
+    if (e.deltaY < 0) {
+        zoom = Math.min(zoom + zoomSpeed, 3); // Max zoom 3x
+    } else {
+        zoom = Math.max(zoom - zoomSpeed, 0.3); // Min zoom 0.3x
+    }
+    updateTransform();
+}, { passive: false });
+
+// --- LÓGICA DE NAVEGAÇÃO (PAN) ---
+let isPanning = false;
+let startX;
+
+container.addEventListener('mousedown', (e) => {
+    // Só inicia o pan se clicar no fundo (container), não nos pontos
+    if (e.target === container) {
+        isPanning = true;
+        startX = e.clientX - panX;
+    }
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!isPanning) return;
+    panX = e.clientX - startX;
+    updateTransform();
+});
+
+window.addEventListener('mouseup', () => {
+    isPanning = false;
+});
+
+// Inicializar a posição
+updateTransform();
+
+// --- AJUSTE NO DRAG DOS PONTOS ---
+// Precisamos compensar o zoom no cálculo do movimento dos pontos
+function initDrag(node, eventObj) {
+    let isDragging = false;
+
+    node.addEventListener('mousedown', (e) => {
+        e.stopPropagation(); // Impede que o "Pan" da linha comece junto
+        isDragging = true;
+        node.classList.add('active-drag');
+        node.dataset.dragged = "false"; 
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        node.dataset.dragged = "true";
+        const rect = line.getBoundingClientRect();
+        
+        // O cálculo agora divide pelo zoom para o ponto não "correr" mais que o mouse
+        let posX = ((e.clientX - rect.left) / (rect.width / zoom)) * 100;
+
+        posX = Math.max(0, Math.min(100, posX));
+
+        eventObj.x = posX; 
+        node.style.left = `${posX}%`;
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (isDragging) {
+            isDragging = false;
+            node.classList.remove('active-drag');
+            saveToStorage();
+        }
     });
 }
 
