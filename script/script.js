@@ -128,7 +128,9 @@ function initResize(handle, side) {
 
 // Variáveis de Transformação
 let zoom = 1;
-let panX = 50; // Começa um pouco deslocado da borda
+// Calculamos o centro: (Metade da tela) - (Metade da largura da linha em pixels)
+const initialLineWidthPx = (lineWidth * window.innerWidth) / 100;
+let panX = (window.innerWidth / 2) - (initialLineWidthPx / 2);
 const container = document.querySelector('.timeline-container');
 
 // Aplica as transformações na linha
@@ -507,27 +509,37 @@ function sortEvents() {
     if (events.length <= 1) return;
 
     const getNum = (s) => {
-        // A nova RegEx /-?\d+/ busca um sinal de menos opcional seguido de dígitos
         const matches = s.match(/-?\d+/g);
-        
-        if (matches) {
-            // Retorna o primeiro número completo encontrado na string (incluindo o sinal)
-            return parseInt(matches[0], 10);
-        }
-        return 0;
+        return matches ? parseInt(matches[0], 10) : 0;
     };
 
-    // 1. Ordena numericamente (números negativos maiores ficam mais à esquerda)
+    // 1. Ordena o array logicamente
     events.sort((a, b) => getNum(a.date) - getNum(b.date));
 
-    // 2. Redistribui visualmente na linha
+    // 2. Calcula as novas posições sem renderizar ainda
     const gap = 100 / (events.length + 1);
-    events.forEach((ev, i) => {
-        ev.x = gap * (i + 1);
+    
+    // 3. Aplica a animação visual nos elementos que já estão no DOM
+    const nodes = document.querySelectorAll('.event-node');
+    nodes.forEach(node => {
+        const eventId = node.dataset.id;
+        const index = events.findIndex(e => e.id === eventId);
+        
+        if (index !== -1) {
+            const newX = gap * (index + 1);
+            events[index].x = newX; // Atualiza no objeto
+            
+            // Ativa a transição CSS
+            node.classList.add('ordering');
+            node.style.left = `${newX}%`;
+        }
     });
 
-    saveToStorage();
-    render();
+    // 4. Espera a animação terminar (600ms) para renderizar o HTML limpo e salvar
+    setTimeout(() => {
+        saveToStorage();
+        render(); // Renderiza para garantir que a ordem no DOM acompanhe a lógica
+    }, 600);
 }
 
 // Inicialização

@@ -162,6 +162,10 @@ header h1, header p { pointer-events: auto; } /* Reativa para os textos se quise
     transform: scale(1.2);
 }
 
+.event-node.ordering {
+    transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); /* Efeito elástico */
+}
+
 .event-info {
     position: absolute;
     width: 140px;
